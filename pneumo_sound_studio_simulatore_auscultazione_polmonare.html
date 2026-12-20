@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PneumoSound Studio by LZ</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PneumoSound LZ" />
+  <meta name="theme-color" content="#002147" />
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-app: #F8FAFC;
+      --oxford: #002147;
+      --oxford-hover: #003366;
+      --monitor-bg: #0B1120;
+    }
+    body {
+      background: var(--bg-app);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+    }
+    .zone-btn.active {
+      background: var(--oxford);
+      color: #fff;
+      border-color: var(--oxford);
+      transform: scale(1.06);
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen">
+  <div class="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[#002147] text-white font-serif text-2xl flex items-center justify-center font-bold shadow-sm">
+          P
+        </div>
+        <div>
+          <h1 id="appTitle" class="text-lg md:text-xl font-bold tracking-tight">PneumoSound Studio by LZ</h1>
+          <p id="appSubtitle" class="text-xs text-slate-500">Simulatore di Auscultazione Polmonare • Web Audio + IndexedDB</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="modeStudyBtn" class="px-3.5 py-2 rounded-xl bg-[#002147] text-white text-sm font-semibold">
+          Esplorazione
+        </button>
+        <button id="modeQuizBtn" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-sm font-semibold">
+          Modalità Quiz
+        </button>
+        <button id="toggleAudioBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+          Avvia ascolto
+        </button>
+        <button id="coughBtn" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-sm font-semibold">
+          Tosse
+        </button>
+        <button id="langBtn" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold">
+          IT / EN
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Chest Map -->
+      <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="mapTitle" class="font-semibold text-sm uppercase tracking-wider text-slate-600">Mappa Toracica</h2>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            <button id="viewFront" class="px-3 py-1 rounded-lg bg-white shadow-sm">Fronte</button>
+            <button id="viewBack" class="px-3 py-1 rounded-lg text-slate-600">Dorso</button>
+          </div>
+        </div>
+
+        <div class="relative w-full aspect-[4/5] bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden flex items-center justify-center">
+          <svg viewBox="0 0 320 400" class="w-full h-full">
+            <path d="M160 32 C125 32 105 56 96 86 C64 98 44 132 42 184 C40 245 56 320 82 364 L238 364 C264 320 280 245 278 184 C276 132 256 98 224 86 C215 56 195 32 160 32 Z"
+                  fill="#E2E8F0" stroke="#94A3B8" stroke-width="2.5" />
+            <line x1="160" y1="36" x2="160" y2="175" stroke="#64748B" stroke-width="3" stroke-dasharray="5 4" />
+            <path d="M146 95 C106 105 78 155 78 255 C78 292 105 318 146 314 Z" fill="#CBD5E1" opacity="0.55" />
+            <path d="M174 95 C214 105 242 155 242 255 C242 292 215 318 174 314 Z" fill="#CBD5E1" opacity="0.55" />
+          </svg>
+          <div id="zonesLayer" class="absolute inset-0"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2">
+          <span><strong id="activeZoneLabel">Focolaio:</strong> <span id="activeZoneName">Base Dx</span></span>
+          <span id="coughStatus" class="text-amber-700 font-medium"></span>
+        </div>
+      </section>
+
+      <!-- Monitor + Controls -->
+      <section class="lg:col-span-7 space-y-5">
+        <div class="bg-[var(--monitor-bg)] text-white rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-emerald-400" id="cycleLabel">CICLO: INSPIRAZIONE</span>
+              <span class="text-slate-400">•</span>
+              <div class="inline-flex rounded-lg bg-slate-800 p-0.5 font-semibold">
+                <button id="chestDiaphragmBtn" class="px-2.5 py-1 rounded-md bg-sky-600 text-white" title="Filtro didattico: risposta ampia">
+                  Membrana
+                </button>
+                <button id="chestBellBtn" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white" title="Filtro didattico: attenuazione acuti">
+                  Campana
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2">
+                <span>FR</span>
+                <input id="rrSlider" type="range" min="8" max="36" value="16" class="w-24 accent-[#002147]" />
+                <span id="rrVal" class="font-mono w-12">16/min</span>
+              </label>
+              <label class="flex items-center gap-2">
+                <span>Vol</span>
+                <input id="volSlider" type="range" min="0" max="1" step="0.05" value="0.65" class="w-20 accent-emerald-400" />
+              </label>
+            </div>
+          </div>
+          <canvas id="scopeCanvas" class="w-full h-44 rounded-xl bg-slate-950/70"></canvas>
+          <div id="chestPieceHint" class="text-[11px] text-slate-400">
+            Lab filter: Membrana (risposta neutra/ampia per semeiotica polmonare).
+          </div>
+        </div>
+
+        <!-- Study Panel -->
+        <div id="studyPanel" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="libraryTitle" class="font-semibold text-sm uppercase tracking-wider text-slate-600">Reperto Auscultatorio</h2>
+            <label class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 cursor-pointer">
+              Carica audio reale (.wav/.mp3)
+              <input id="audioUpload" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+          <div id="findingsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div id="findingNotes" class="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3"></div>
+        </div>
+
+        <!-- Quiz Panel -->
+        <div id="quizPanel" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="quizTitle" class="font-semibold text-sm uppercase tracking-wider text-[#002147]">Modalità Quiz Semeiologico</h2>
+              <p id="quizPrompt" class="text-xs text-slate-500">Ascolta il focolaio attivo e identifica il reperto principale.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span id="quizScore" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">Score: 0/0</span>
+              <span id="quizStreak" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900">Streak: 0</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="quizCompareBtn" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold">
+              Confronta con altro focolaio
+            </button>
+            <button id="quizNextBtn" class="px-3.5 py-1.5 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-semibold">
+              Nuova domanda
+            </button>
+          </div>
+
+          <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div id="quizFeedback" class="hidden text-sm rounded-xl p-3 border"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const FINDINGS = [
+      { id: 'vesicular', it: 'Murmure vescicolare', en: 'Vesicular breath sounds', type: 'normal',
+        noteIt: 'Fisiologico: dolce, frusciante, prevale in inspirazione senza pause.',
+        noteEn: 'Normal: soft, breezy, mainly inspiratory without gap.' },
+      { id: 'wheeze', it: 'Sibili espiratori', en: 'Expiratory wheezes', type: 'wheeze',
+        noteIt: 'Continui, musicali, acuti: ostruzione bronchiale (asma, BPCO).',
+        noteEn: 'Continuous, high-pitched musical sounds: airway narrowing.' },
+      { id: 'rhonchi', it: 'Ronchi (secrezioni)', en: 'Rhonchi (secretions)', type: 'rhonchi',
+        noteIt: 'Continui, gravi: secrezioni mobili, spesso modificati dalla tosse.',
+        noteEn: 'Low-pitched continuous sounds: secretions, often altered by cough.' },
+      { id: 'stridor', it: 'Stridore inspiratorio', en: 'Inspiratory stridor', type: 'stridor',
+        noteIt: 'Aspro, prevalente in inspirazione: ostruzione vie aeree superiori.',
+        noteEn: 'Harsh inspiratory sound: upper airway obstruction.' },
+      { id: 'fine_crackles', it: 'Crepitii fini (velcro)', en: 'Fine crackles (velcro)', type: 'fine',
+        noteIt: 'Discontinui, tele-inspiratori: interstiziopatie, fibrosi, edema iniziale.',
+        noteEn: 'Late inspiratory discontinuous pops: ILD, fibrosis, early edema.' },
+      { id: 'coarse_crackles', it: 'Crepitii grossolani', en: 'Coarse crackles', type: 'coarse',
+        noteIt: 'Discontinui, proto-mesoinspiratori: bronchiectasie, bronchite cronica.',
+        noteEn: 'Early/mid inspiratory pops: bronchiectasis, chronic bronchitis.' },
+      { id: 'rub', it: 'Sfregamento pleurico', en: 'Pleural friction rub', type: 'rub',
+        noteIt: 'Bifasico (insp + esp), non modificato dalla tosse: pleurite secca.',
+        noteEn: 'Biphasic (insp + exp), unchanged by cough: pleurisy.' },
+      { id: 'diminished', it: 'MV ridotto / abolito', en: 'Diminished / absent BS', type: 'quiet',
+        noteIt: 'Versamento pleurico, pneumotorace, atelettasia o ipoventilazione.',
+        noteEn: 'Pleural effusion, pneumothorax, atelectasis or hypoventilation.' }
+    ];
+
+    const ZONES = {
+      front: [
+        { id: 'ap_dx', labelIt: 'Apice Dx', labelEn: 'R Apex', x: 38, y: 27, finding: 'vesicular' },
+        { id: 'ap_sx', labelIt: 'Apice Sx', labelEn: 'L Apex', x: 62, y: 27, finding: 'vesicular' },
+        { id: 'mid_dx', labelIt: 'Medio Dx', labelEn: 'R Mid', x: 33, y: 52, finding: 'wheeze' },
+        { id: 'mid_sx', labelIt: 'Medio Sx', labelEn: 'L Mid', x: 67, y: 52, finding: 'vesicular' },
+        { id: 'base_dx', labelIt: 'Base Dx', labelEn: 'R Base', x: 35, y: 74, finding: 'fine_crackles' },
+        { id: 'base_sx', labelIt: 'Base Sx', labelEn: 'L Base', x: 65, y: 74, finding: 'vesicular' }
+      ],
+      back: [
+        { id: 'b_ap_dx', labelIt: 'Apice Dorso Dx', labelEn: 'R Upper Back', x: 38, y: 26, finding: 'vesicular' },
+        { id: 'b_ap_sx', labelIt: 'Apice Dorso Sx', labelEn: 'L Upper Back', x: 62, y: 26, finding: 'vesicular' },
+        { id: 'b_is_dx', labelIt: 'Interscapolo Dx', labelEn: 'R Interscapular', x: 34, y: 49, finding: 'rhonchi' },
+        { id: 'b_is_sx', labelIt: 'Interscapolo Sx', labelEn: 'L Interscapular', x: 66, y: 49, finding: 'vesicular' },
+        { id: 'b_base_dx', labelIt: 'Base Dorso Dx', labelEn: 'R Lower Base', x: 35, y: 73, finding: 'diminished' },
+        { id: 'b_base_sx', labelIt: 'Base Dorso Sx', labelEn: 'L Lower Base', x: 65, y: 73, finding: 'fine_crackles' }
+      ]
+    };
+
+    let lang = 'it';
+    let view = 'front';
+    let mode = 'study';
+    let chestPiece = 'diaphragm'; // 'diaphragm' | 'bell' (filtro didattico)
+    let activeZone = ZONES.front[4];
+    let activeFindingId = activeZone.finding;
+    let coughClearedRhonchi = false;
+    let audioCtx = null, masterGain = null, chestFilter = null, isPlaying = false;
+    let customAudioBuffers = {};
+
+    let quizCorrectId = null;
+    let quizAnswered = false;
+    let quizScore = 0;
+    let quizTotal = 0;
+    let quizStreak = 0;
+    let compareTargetZone = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('PneumoSoundDB', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('clips');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveClip(key, arrayBuffer) {
+      const db = await openDB();
+      const tx = db.transaction('clips', 'readwrite');
+      tx.objectStore('clips').put(arrayBuffer, key);
+    }
+
+    async function loadClips() {
+      const db = await openDB();
+      const tx = db.transaction('clips', 'readonly');
+      const store = tx.objectStore('clips');
+      const keysReq = store.getAllKeys();
+      const valsReq = store.getAll();
+      return new Promise((resolve) => {
+        valsReq.onsuccess = async () => {
+          if (!audioCtx) return resolve();
+          const keys = keysReq.result;
+          for (let i = 0; i < keys.length; i++) {
+            customAudioBuffers[keys[i]] = await audioCtx.decodeAudioData(valsReq.result[i].slice(0));
+          }
+          resolve();
+        };
+      });
+    }
+
+    function applyChestPieceFilter() {
+      const isBell = chestPiece === 'bell';
+      document.getElementById('chestDiaphragmBtn').className = isBell
+        ? 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white'
+        : 'px-2.5 py-1 rounded-md bg-sky-600 text-white';
+      document.getElementById('chestBellBtn').className = isBell
+        ? 'px-2.5 py-1 rounded-md bg-sky-600 text-white'
+        : 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white';
+
+      document.getElementById('chestPieceHint').textContent = isBell
+        ? (lang === 'it'
+            ? 'Lab filter: Campana (passa-basso ~420 Hz: attenua sibili acuti e crepitii fini).'
+            : 'Lab filter: Bell (low-pass ~420 Hz: attenuates high wheezes & fine crackles).')
+        : (lang === 'it'
+            ? 'Lab filter: Membrana (risposta neutra/ampia per semeiotica polmonare).'
+            : 'Lab filter: Diaphragm (broad/neutral response for pulmonary auscultation).');
+
+      if (audioCtx && chestFilter) {
+        chestFilter.type = isBell ? 'lowpass' : 'allpass';
+        chestFilter.frequency.setTargetAtTime(isBell ? 420 : 20000, audioCtx.currentTime, 0.05);
+        chestFilter.Q.setTargetAtTime(isBell ? 1.1 : 0.7, audioCtx.currentTime, 0.05);
+      }
+    }
+
+    function renderZones() {
+      const layer = document.getElementById('zonesLayer');
+      layer.innerHTML = '';
+      ZONES[view].forEach((z) => {
+        const btn = document.createElement('button');
+        const isCompare = compareTargetZone && compareTargetZone.id === z.id;
+        btn.className = `zone-btn absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-white/95 shadow ${z.id === activeZone.id ? 'active' : isCompare ? 'border-sky-600 text-sky-900 bg-sky-50' : 'border-slate-300'}`;
+        btn.style.left = `${z.x}%`;
+        btn.style.top = `${z.y}%`;
+        btn.textContent = lang === 'it' ? z.labelIt : z.labelEn;
+        btn.onclick = () => {
+          if (mode === 'quiz' && !quizAnswered) return;
+          activeZone = z;
+          activeFindingId = z.finding;
+          compareTargetZone = null;
+          renderZones();
+          renderFindings();
+          updateLabels();
+        };
+        layer.appendChild(btn);
+      });
+    }
+
+    function renderFindings() {
+      const grid = document.getElementById('findingsGrid');
+      grid.innerHTML = '';
+      FINDINGS.forEach((f) => {
+        const active = f.id === activeFindingId;
+        const btn = document.createElement('button');
+        btn.className = `text-left p-3 rounded-xl border transition ${active ? 'border-[#002147] bg-sky-50/70' : 'border-slate-200 hover:bg-slate-50'}`;
+        btn.innerHTML = `<div class="font-semibold text-sm">${lang === 'it' ? f.it : f.en}</div>
+                         <div class="text-[11px] text-slate-500 uppercase">${f.type}${customAudioBuffers[f.id] ? ' • WAV/MP3' : ''}</div>`;
+        btn.onclick = () => {
+          activeFindingId = f.id;
+          activeZone.finding = f.id;
+          renderFindings();
+          updateLabels();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function updateLabels() {
+      const f = FINDINGS.find((x) => x.id === activeFindingId) || FINDINGS[0];
+      const zoneText = lang === 'it' ? activeZone.labelIt : activeZone.labelEn;
+      const compareText = compareTargetZone
+        ? ` ↔ ${lang === 'it' ? compareTargetZone.labelIt : compareTargetZone.labelEn}`
+        : '';
+      document.getElementById('activeZoneName').textContent = mode === 'quiz' && !quizAnswered
+        ? `${zoneText}${compareText} (blind)`
+        : `${zoneText}${compareText}`;
+      document.getElementById('findingNotes').textContent = lang === 'it' ? f.noteIt : f.noteEn;
+      document.getElementById('coughStatus').textContent = coughClearedRhonchi
+        ? (lang === 'it' ? 'Post-tosse: secrezioni ridotte' : 'Post-cough: secretions reduced')
+        : '';
+      document.getElementById('toggleAudioBtn').textContent = isPlaying
+        ? (lang === 'it' ? 'Ferma ascolto' : 'Stop listening')
+        : (lang === 'it' ? 'Avvia ascolto' : 'Start listening');
+      document.getElementById('modeStudyBtn').textContent = lang === 'it' ? 'Esplorazione' : 'Explore';
+      document.getElementById('modeQuizBtn').textContent = lang === 'it' ? 'Modalità Quiz' : 'Quiz Mode';
+      document.getElementById('chestDiaphragmBtn').textContent = lang === 'it' ? 'Membrana' : 'Diaphragm';
+      document.getElementById('chestBellBtn').textContent = lang === 'it' ? 'Campana' : 'Bell';
+      document.getElementById('quizScore').textContent = `Score: ${quizScore}/${quizTotal}`;
+      document.getElementById('quizStreak').textContent = `Streak: ${quizStreak}`;
+      applyChestPieceFilter();
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      const isQuiz = mode === 'quiz';
+      document.getElementById('studyPanel').classList.toggle('hidden', isQuiz);
+      document.getElementById('quizPanel').classList.toggle('hidden', !isQuiz);
+      document.getElementById('modeStudyBtn').className = isQuiz
+        ? 'px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-sm font-semibold'
+        : 'px-3.5 py-2 rounded-xl bg-[#002147] text-white text-sm font-semibold';
+      document.getElementById('modeQuizBtn').className = isQuiz
+        ? 'px-3.5 py-2 rounded-xl bg-[#002147] text-white text-sm font-semibold'
+        : 'px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-sm font-semibold';
+      if (isQuiz) startQuizQuestion();
+      else {
+        compareTargetZone = null;
+        renderZones();
+        updateLabels();
+      }
+    }
+
+    function startQuizQuestion() {
+      quizAnswered = false;
+      compareTargetZone = null;
+      const allZones = [...ZONES.front.map(z => ({ ...z, side: 'front' })), ...ZONES.back.map(z => ({ ...z, side: 'back' }))];
+      const pick = allZones[Math.floor(Math.random() * allZones.length)];
+      view = pick.side;
+      document.getElementById('viewFront').className = view === 'front' ? 'px-3 py-1 rounded-lg bg-white shadow-sm' : 'px-3 py-1 rounded-lg text-slate-600';
+      document.getElementById('viewBack').className = view === 'back' ? 'px-3 py-1 rounded-lg bg-white shadow-sm' : 'px-3 py-1 rounded-lg text-slate-600';
+      activeZone = pick;
+      quizCorrectId = pick.finding;
+      activeFindingId = pick.finding;
+
+      const distractors = FINDINGS.filter(f => f.id !== quizCorrectId)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const options = [FINDINGS.find(f => f.id === quizCorrectId), ...distractors].sort(() => Math.random() - 0.5);
+
+      const container = document.getElementById('quizOptions');
+      container.innerHTML = '';
+      options.forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.className = 'text-left p-3 rounded-xl border border-slate-200 hover:border-[#002147] hover:bg-sky-50/50 transition font-semibold text-sm';
+        btn.textContent = lang === 'it' ? opt.it : opt.en;
+        btn.onclick = () => answerQuiz(opt.id, btn);
+        container.appendChild(btn);
+      });
+
+      const fb = document.getElementById('quizFeedback');
+      fb.className = 'hidden text-sm rounded-xl p-3 border';
+      fb.textContent = '';
+
+      if (!isPlaying) startAudio();
+      renderZones();
+      updateLabels();
+    }
+
+    function answerQuiz(selectedId, clickedBtn) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      quizTotal += 1;
+      const correct = selectedId === quizCorrectId;
+      if (correct) {
+        quizScore += 1;
+        quizStreak += 1;
+      } else {
+        quizStreak = 0;
+      }
+
+      const rightFinding = FINDINGS.find(f => f.id === quizCorrectId);
+      const fb = document.getElementById('quizFeedback');
+      fb.classList.remove('hidden');
+      fb.className = correct
+        ? 'text-sm rounded-xl p-3 border border-emerald-300 bg-emerald-50 text-emerald-900'
+        : 'text-sm rounded-xl p-3 border border-rose-300 bg-rose-50 text-rose-900';
+      fb.innerHTML = `<strong>${correct ? (lang === 'it' ? 'Corretto!' : 'Correct!') : (lang === 'it' ? 'Non proprio.' : 'Not quite.')}</strong> ` +
+        `${lang === 'it' ? rightFinding.it : rightFinding.en} — ${lang === 'it' ? rightFinding.noteIt : rightFinding.noteEn}`;
+
+      [...document.getElementById('quizOptions').children].forEach((b) => {
+        b.disabled = true;
+        if (b === clickedBtn && !correct) b.classList.add('border-rose-500', 'bg-rose-50');
+        if (b.textContent === (lang === 'it' ? rightFinding.it : rightFinding.en)) {
+          b.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-900');
+        }
+      });
+
+      renderZones();
+      updateLabels();
+    }
+
+    function createNoiseBuffer(ctx, seconds = 2) {
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      return buffer;
+    }
+
+    let phase = 0;
+    let lastTime = performance.now();
+    let crackleTimer = 0;
+
+    function triggerCrackle(ctx, type) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(type === 'fine' ? 1450 + Math.random() * 500 : 520 + Math.random() * 220, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(type === 'fine' ? 0.25 : 0.35, now + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
+      osc.connect(gain).connect(chestFilter || masterGain);
+      osc.start(now);
+      osc.stop(now + 0.02);
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const rr = Number(document.getElementById('rrSlider').value);
+      document.getElementById('rrVal').textContent = `${rr}/min`;
+
+      const cycleSec = 60 / rr;
+      phase = (phase + dt / cycleSec) % 1;
+
+      const isInsp = phase < 0.42;
+      const isExp = phase >= 0.45;
+      const env = isInsp ? Math.sin((phase / 0.42) * Math.PI) : isExp ? Math.sin(((phase - 0.45) / 0.55) * Math.PI) * 0.72 : 0;
+
+      document.getElementById('cycleLabel').textContent = isInsp
+        ? (lang === 'it' ? 'CICLO: INSPIRAZIONE' : 'CYCLE: INSPIRATION')
+        : isExp
+          ? (lang === 'it' ? 'CICLO: ESPIRAZIONE' : 'CYCLE: EXPIRATION')
+          : (lang === 'it' ? 'CICLO: PAUSA' : 'CYCLE: PAUSE');
+
+      if (isPlaying && audioCtx && masterGain) {
+        masterGain.gain.setTargetAtTime(Number(document.getElementById('volSlider').value), audioCtx.currentTime, 0.05);
+        const effFinding = (activeFindingId === 'rhonchi' && coughClearedRhonchi) ? 'vesicular' : activeFindingId;
+
+        if ((effFinding === 'fine_crackles' && phase > 0.22 && phase < 0.42) ||
+            (effFinding === 'coarse_crackles' && phase > 0.06 && phase < 0.28)) {
+          crackleTimer -= dt;
+          if (crackleTimer <= 0) {
+            triggerCrackle(audioCtx, effFinding === 'fine_crackles' ? 'fine' : 'coarse');
+            crackleTimer = effFinding === 'fine_crackles' ? 0.035 + Math.random() * 0.05 : 0.07 + Math.random() * 0.08;
+          }
+        }
+      }
+
+      drawScope(env, isInsp);
+      requestAnimationFrame(loop);
+    }
+
+    const canvas = document.getElementById('scopeCanvas');
+    const ctx2d = canvas.getContext('2d');
+    const history = [];
+
+    function drawScope(env, isInsp) {
+      const w = canvas.width = canvas.clientWidth * devicePixelRatio;
+      const h = canvas.height = canvas.clientHeight * devicePixelRatio;
+      const signed = isInsp ? env : -env;
+      history.push(signed);
+      if (history.length > 260) history.shift();
+
+      ctx2d.clearRect(0, 0, w, h);
+      ctx2d.strokeStyle = '#1E293B';
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, h / 2);
+      ctx2d.lineTo(w, h / 2);
+      ctx2d.stroke();
+
+      ctx2d.strokeStyle = isInsp ? '#38BDF8' : '#FB7185';
+      ctx2d.lineWidth = 2.5 * devicePixelRatio;
+      ctx2d.beginPath();
+      history.forEach((val, idx) => {
+        const x = (idx / 260) * w;
+        const y = h / 2 - val * (h * 0.36);
+        if (idx === 0) ctx2d.moveTo(x, y);
+        else ctx2d.lineTo(x, y);
+      });
+      ctx2d.stroke();
+    }
+
+    let noiseSource = null, filterNode = null, filterGain = null;
+
+    async function startAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        chestFilter = audioCtx.createBiquadFilter();
+        masterGain = audioCtx.createGain();
+        chestFilter.connect(masterGain).connect(audioCtx.destination);
+        applyChestPieceFilter();
+        await loadClips();
+        renderFindings();
+      }
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      if (!noiseSource) {
+        noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = createNoiseBuffer(audioCtx, 3);
+        noiseSource.loop = true;
+
+        filterNode = audioCtx.createBiquadFilter();
+        filterNode.type = 'bandpass';
+        filterNode.frequency.value = 500;
+        filterNode.Q.value = 1.2;
+
+        filterGain = audioCtx.createGain();
+        filterGain.gain.value = 0.25;
+
+        noiseSource.connect(filterNode).connect(filterGain).connect(chestFilter);
+        noiseSource.start();
+      }
+
+      setInterval(() => {
+        if (!isPlaying || !audioCtx || !filterNode || !filterGain) return;
+        const eff = (activeFindingId === 'rhonchi' && coughClearedRhonchi) ? 'vesicular' : activeFindingId;
+        const map = {
+          vesicular: [420, 0.9, 0.28],
+          wheeze: [1150, 14, 0.32],
+          rhonchi: [190, 9, 0.42],
+          stridor: [920, 8, 0.35],
+          fine_crackles: [600, 1, 0.12],
+          coarse_crackles: [320, 1.5, 0.15],
+          rub: [260, 3, 0.3],
+          diminished: [250, 0.7, 0.05]
+        };
+        const [freq, q, g] = map[eff] || map.vesicular;
+        filterNode.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.08);
+        filterNode.Q.setTargetAtTime(q, audioCtx.currentTime, 0.08);
+        filterGain.gain.setTargetAtTime(g, audioCtx.currentTime, 0.08);
+      }, 120);
+
+      isPlaying = true;
+      updateLabels();
+    }
+
+    document.getElementById('chestDiaphragmBtn').onclick = () => {
+      chestPiece = 'diaphragm';
+      applyChestPieceFilter();
+    };
+
+    document.getElementById('chestBellBtn').onclick = () => {
+      chestPiece = 'bell';
+      applyChestPieceFilter();
+    };
+
+    document.getElementById('modeStudyBtn').onclick = () => setMode('study');
+    document.getElementById('modeQuizBtn').onclick = () => setMode('quiz');
+    document.getElementById('quizNextBtn').onclick = () => startQuizQuestion();
+    document.getElementById('quizCompareBtn').onclick = () => {
+      const pool = ZONES[view].filter(z => z.id !== activeZone.id);
+      compareTargetZone = pool[Math.floor(Math.random() * pool.length)];
+      activeFindingId = activeFindingId === activeZone.finding ? compareTargetZone.finding : activeZone.finding;
+      renderZones();
+      updateLabels();
+    };
+
+    document.getElementById('toggleAudioBtn').onclick = () => {
+      if (!isPlaying) startAudio();
+      else {
+        isPlaying = false;
+        if (masterGain) masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+        updateLabels();
+      }
+    };
+
+    document.getElementById('coughBtn').onclick = () => {
+      coughClearedRhonchi = !coughClearedRhonchi;
+      updateLabels();
+    };
+
+    document.getElementById('langBtn').onclick = () => {
+      lang = lang === 'it' ? 'en' : 'it';
+      renderZones();
+      renderFindings();
+      if (mode === 'quiz') startQuizQuestion();
+      else updateLabels();
+    };
+
+    document.getElementById('viewFront').onclick = () => {
+      view = 'front';
+      activeZone = ZONES.front[0];
+      activeFindingId = activeZone.finding;
+      compareTargetZone = null;
+      document.getElementById('viewFront').className = 'px-3 py-1 rounded-lg bg-white shadow-sm';
+      document.getElementById('viewBack').className = 'px-3 py-1 rounded-lg text-slate-600';
+      renderZones();
+      renderFindings();
+      updateLabels();
+    };
+
+    document.getElementById('viewBack').onclick = () => {
+      view = 'back';
+      activeZone = ZONES.back[0];
+      activeFindingId = activeZone.finding;
+      compareTargetZone = null;
+      document.getElementById('viewBack').className = 'px-3 py-1 rounded-lg bg-white shadow-sm';
+      document.getElementById('viewFront').className = 'px-3 py-1 rounded-lg text-slate-600';
+      renderZones();
+      renderFindings();
+      updateLabels();
+    };
+
+    document.getElementById('audioUpload').onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      await saveClip(activeFindingId, buf);
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      customAudioBuffers[activeFindingId] = await audioCtx.decodeAudioData(buf.slice(0));
+      renderFindings();
+    };
+
+    renderZones();
+    renderFindings();
+    updateLabels();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
